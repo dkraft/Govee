@@ -16,7 +16,7 @@ import java.util.concurrent.Executors
 class HistoryActivity : AppCompatActivity() {
     private lateinit var binding: ActivityHistoryBinding
     private val io = Executors.newSingleThreadExecutor()
-    private val client = HistoryClient()
+    private val client by lazy { HistoryClient(this) }
     private var range = "3d"
     private var generation = 0
     private val rangeButtons = LinkedHashMap<String, Button>()

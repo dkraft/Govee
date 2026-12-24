@@ -38,13 +38,13 @@ import java.util.concurrent.TimeUnit
 
 /**
  * Foreground BLE scan. Bound sensors are left to the Pi. Unbound sensor
- * readings are stored on the phone and posted to 10.0.0.69.
+ * readings are stored on the phone and posted to the history server.
  */
 class ScanService : Service() {
     private var scanning = false
     private val alarming = HashSet<String>()
     private val store by lazy { ReadingStore.get(this) }
-    private val client = HistoryClient()
+    private val client by lazy { HistoryClient(this) }
     private val sync = Executors.newSingleThreadScheduledExecutor()
 
     private val scanCallback = object : ScanCallback() {

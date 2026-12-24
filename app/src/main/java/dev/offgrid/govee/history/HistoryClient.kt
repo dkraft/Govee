@@ -11,11 +11,13 @@ import java.net.URL
 import java.net.URLEncoder
 
 /**
- * The only HTTP caller. It opens 10.0.0.69 and no other host.
- * Android's network security config does not pin cleartext to an IP
- * literal, so this class is the allowlist.
+ * The only HTTP caller. It opens the history server saved under Server
+ * in the gear menu, or [DEFAULT_HOST] when none is saved. The address is
+ * read from preferences on every request, so a change applies at once.
  */
-class HistoryClient {
+class HistoryClient(context: Context) {
+    private val app = context.applicationContext
+
     fun gatewayState(token: String): String = get("/health", token).optString("gateway", "down")
 
     fun bound(token: String): Set<String> {
@@ -137,8 +139,8 @@ class HistoryClient {
     }
 
     private fun open(path: String, token: String, method: String): HttpURLConnection {
-        check(HOST == "10.0.0.69") { "history host is fixed" }
-        val connection = URL("http", HOST, PORT, path).openConnection() as HttpURLConnection
+        val target = endpoint(app)
+        val connection = URL(target.scheme, target.host, target.port, path).openConnection() as HttpURLConnection
         connection.requestMethod = method
         connection.connectTimeout = 4_000
         connection.readTimeout = 8_000
@@ -147,10 +149,54 @@ class HistoryClient {
     }
 
     companion object {
-        const val HOST = "10.0.0.69"
+        const val DEFAULT_HOST = "powhvm6.internal"
         const val PORT = 8787
         const val PREFS = "govee"
         const val TOKEN = "history_token"
+        const val HOST = "history_host"
+
+        /** Saved server address as typed, or [DEFAULT_HOST] when unset. */
+        fun host(context: Context): String =
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(HOST, "").orEmpty()
+                .trim().ifEmpty { DEFAULT_HOST }
+
+        /** Blank resets to the default. Returns false, saving nothing, when the text is not an address. */
+        fun saveHost(context: Context, raw: String): Boolean {
+            val value = raw.trim()
+            if (value.isNotEmpty() && parseHost(value) == null) return false
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(HOST, value).apply()
+            return true
+        }
+
+        fun endpoint(context: Context): ServerEndpoint =
+            parseHost(host(context)) ?: parseHost(DEFAULT_HOST)!!
+
+        /**
+         * Accepts a bare host or IP, host:port, or http(s)://host[:port][/path].
+         * A missing port is 8787. Null when the text is not a usable address.
+         */
+        fun parseHost(raw: String): ServerEndpoint? {
+            var text = raw.trim()
+            var scheme = "http"
+            val split = text.indexOf("://")
+            if (split >= 0) {
+                scheme = text.substring(0, split).lowercase()
+                if (scheme != "http" && scheme != "https") return null
+                text = text.substring(split + 3)
+            }
+            text = text.substringBefore('/').substringBefore('?').substringBefore('#').trim()
+            if (text.isEmpty() || text.contains('@')) return null
+            var host = text
+            var port = PORT
+            val colon = text.lastIndexOf(':')
+            if (colon >= 0) {
+                port = text.substring(colon + 1).toIntOrNull() ?: return null
+                if (port !in 1..65535) return null
+                host = text.substring(0, colon)
+            }
+            if (!host.matches(Regex("[A-Za-z0-9]([A-Za-z0-9._-]*[A-Za-z0-9])?"))) return null
+            return ServerEndpoint(scheme, host, port)
+        }
 
         val RANGES = listOf(
             "3m" to "3 min",
@@ -216,3 +262,5 @@ private fun JSONObject.optionalDouble(name: String): Double? =
 
 private fun JSONObject.optionalInt(name: String): Int? =
     if (!has(name) || isNull(name)) null else getDouble(name).toInt()
+
+data class ServerEndpoint(val scheme: String, val host: String, val port: Int)

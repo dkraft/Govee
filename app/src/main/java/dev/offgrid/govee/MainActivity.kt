@@ -246,6 +246,13 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun editToken() {
+        val hostInput = EditText(this).apply {
+            hint = getString(R.string.server_host_hint)
+            setText(HistoryClient.host(this@MainActivity))
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI or
+                InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            setSingleLine()
+        }
         val input = EditText(this).apply {
             hint = getString(R.string.server_hint)
             setText(HistoryClient.token(this@MainActivity))
@@ -253,7 +260,9 @@ class MainActivity : AppCompatActivity() {
         }
         val pad = (16 * resources.displayMetrics.density).toInt()
         val wrap = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
             setPadding(pad, pad, pad, 0)
+            addView(hostInput)
             addView(input)
         }
         AlertDialog.Builder(this)
@@ -261,6 +270,9 @@ class MainActivity : AppCompatActivity() {
             .setView(wrap)
             .setPositiveButton(R.string.save) { _, _ ->
                 HistoryClient.saveToken(this, input.text.toString().trim())
+                if (!HistoryClient.saveHost(this, hostInput.text.toString())) {
+                    binding.status.text = getString(R.string.server_host_bad)
+                }
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
@@ -333,7 +345,7 @@ class MainActivity : AppCompatActivity() {
         val name = raw.trim().replace(Regex("\\s+"), " ").take(48)
         Thread {
             try {
-                HistoryClient().saveName(token, address, name)
+                HistoryClient(this).saveName(token, address, name)
                 LiveBoard.rememberAlias(address, name)
             } catch (error: HistoryException) {
                 val text = if (error.code == 401) {

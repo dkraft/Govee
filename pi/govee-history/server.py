@@ -147,7 +147,7 @@ def _rollup_loop(history: History) -> None:
 
 
 def render_index(history: History, now_ms: int | None = None) -> str:
-    """The page a browser gets from http://10.0.0.69:8787/."""
+    """The page a browser gets from http://10.0.0.240:8787/."""
 
     now = int(time.time() * 1000) if now_ms is None else now_ms
     health = history.health()
@@ -290,7 +290,7 @@ def _metric_ok(metric: str) -> bool:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Govee history server")
-    parser.add_argument("--host", default="10.0.0.69")
+    parser.add_argument("--host", default="0.0.0.0")
     parser.add_argument("--port", type=int, default=8787)
     parser.add_argument("--db", default="/var/lib/govee-history/history.db")
     parser.add_argument("--token-file", default="/etc/govee-history/token")

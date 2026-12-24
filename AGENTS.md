@@ -2,7 +2,7 @@
 
 This file is for the next person or agent changing the app or the Pi. The user-facing description is `README.md`. Do not put the Pi password or the history token in the repo, in this file, or in memory notes.
 
-Version is `0.2.5` (`versionCode` 7). Package `dev.offgrid.govee`. minSdk 26, compile/target 34. Kotlin, view binding. No chart library. Do not add Android dependencies.
+Version is `0.2.6` (`versionCode` 8). Package `dev.offgrid.govee`. minSdk 26, compile/target 34. Kotlin, view binding. No chart library. Do not add Android dependencies.
 
 ## What the system is
 
@@ -31,7 +31,7 @@ Observed 2026-11-12. Re-check with SSH before assuming it is still true.
 
 | Fact | Value |
 | --- | --- |
-| Address | `10.0.0.69` on `wlan0` |
+| Address | `10.0.0.240` on `wlan0` |
 | Hostname | `mqtt` |
 | Hardware | Raspberry Pi 3 Model B Plus, 1 GB RAM |
 | OS | Debian 13 (trixie), aarch64, kernel 6.18 |
@@ -40,7 +40,7 @@ Observed 2026-11-12. Re-check with SSH before assuming it is still true.
 | Disk | `/dev/sda2`, hundreds of gigabytes free. Not a small SD card. |
 | Python | `/usr/bin/python3` is 3.13 |
 | MQTT | mosquitto on `0.0.0.0:1883`, running since boot |
-| History | `10.0.0.69:8787` only. `127.0.0.1:8787` is closed on purpose. |
+| History | `10.0.0.240:8787` (also `10.0.0.179:8787`). Since Dec 23, 2026 it listens on `0.0.0.0:8787`. |
 | Other listeners | ssh 22, and an unrelated `python3 /usr/local/sbin/hdmi-inverter.py` on 8088. Home Assistant `8123` was closed. |
 | Bluetooth | `hci0` present, address `B8:27:EB:62:70:86`. `bluetooth.service` enabled. No `hciuart` unit. |
 
@@ -49,7 +49,7 @@ Observed 2026-11-12. Re-check with SSH before assuming it is still true.
 Login:
 
 ```
-ssh -o BatchMode=yes -o IdentitiesOnly=yes -i ~/.ssh/id_ed25519 pi@10.0.0.69
+ssh -o BatchMode=yes -o IdentitiesOnly=yes -i ~/.ssh/id_ed25519 pi@10.0.0.240
 ```
 
 Installed layout, user `govee`, copies of `pi/govee-history/`:
@@ -113,7 +113,7 @@ A display name is separate from the advertised name. `aliases` is keyed by upper
 
 The phone list is the sensors it is hearing, plus every sensor in `GET /v1/latest` that it is not hearing. `fromBound` on those rows means "from the Pi", and the row says `history` rather than a signal strength. Graphs load without a token. Uploads still need one. The 3-minute and 30-minute charts read raw buckets, so they are empty when the newest sample is older than the window. The 3-day chart reads `roll_15m`.
 
-Android cleartext domain-config does not apply to an IP literal. `network_security_config.xml` allows cleartext in the base config, and `HistoryClient` is the allowlist: host `10.0.0.69`, port `8787`, and a `check` that the host string stays that value.
+Android cleartext domain-config does not apply to an IP literal. `network_security_config.xml` allows cleartext in the base config, and the history server address is a user setting. Since 0.2.6, gear > Server has an address field saved in the `govee` preferences as `history_host`. It defaults to `powhvm6.internal` and accepts a host or IP, `host:port`, or an `http(s)://` URL. A missing port is `8787`. `HistoryClient` reads it on every request.
 
 ## Phone
 
